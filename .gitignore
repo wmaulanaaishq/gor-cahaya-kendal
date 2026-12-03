@@ -1,0 +1,38 @@
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+vendor/
+
+# Build & Framework Outputs
+.next/
+out/
+dist/
+build/
+public/build/
+public/hot
+storage/*.key
+.vercel/
+
+# Logs & Cache
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+.cache/
+.turbo/
+
+# Testing & Coverage
+coverage/
+playwright-report/
+test-results/
+
+# IDE & OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
