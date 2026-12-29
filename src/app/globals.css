@@ -1,0 +1,44 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --color-brand: #047857;
+  --color-brand-dark: #065f46;
+  --color-ink: #18181b;
+  --color-muted: #6b7280;
+  --color-surface: #f7f8fa;
+  --color-line: #e5e7eb;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: #ffffff;
+  color: #18181b;
+}
+
+body {
+  font-family: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  background-color: #ffffff;
+  color: #18181b;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle custom scrollbar for horizontal date strip & matrices */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #d4d4d8;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #a1a1aa;
+}

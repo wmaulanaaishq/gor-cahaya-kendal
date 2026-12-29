@@ -1,160 +1,96 @@
-# Sistem Informasi Manajemen dan Reservasi GOR Badminton Berbasis Web
+# Sistem Informasi Manajemen dan Reservasi GOR Badminton Berbasis Web (GOR Cahaya Kendal)
 
 Proyek Capstone — **Mata Kuliah Manajemen Proyek** (Program Studi S1 Teknik Informatika, Fakultas Sains, Rekayasa, dan Teknologi, **Universitas Alma Ata**).  
 - **Dosen Pengampu:** Dita Danianti, S.Kom., M.Kom.  
 - **Mitra Proyek:** Pengelola GOR Badminton (Narasumber Mitra: **Ridan Hari Prakoso**)  
-- **Status Repositori:** Kerangka folder proyek (*pre-development*), dokumentasi awal, dan pembagian modul tim.
-
-> **Catatan:** Repositori ini disiapkan sebagai kerangka kerja (*folder skeleton*) untuk kolaborasi tim sebelum inisialisasi *tech stack* dan penulisan kode aplikasi dimulai.
+- **Jumlah Lapangan:** 4 Lapangan Indoor (2 Karpet Vinyl BWF, 1 Karpet Vinyl Standar, 1 Kayu Parket)
 
 ---
 
-## Ringkasan & Tujuan Proyek
+## Fitur Utama (PRD Versi 2.0 — Modul 1 s.d. Modul 6)
 
-Sistem ini bertujuan mendigitalisasi proses bisnis GOR Badminton yang sebelumnya berjalan manual (pemesanan via WhatsApp, pencatatan jadwal rawan bentrok, verifikasi QRIS manual, dan pembukuan manual) menjadi web responsif terintegrasi dengan metrik keberhasilan utama:
-
-1. **0% Double Booking:** Kalender matriks real-time per lapangan dengan penguncian transaksi database (*ACID Transaction* & *Row-Level Locking*).
-2. **Reservasi & Verifikasi QRIS < 3 Menit:** Pemesanan mandiri (*self-service booking*) dengan pembayaran QRIS (*Countdown Timer* 10 menit) serta mekanisme **Hold & Override** untuk pesanan tanpa DP.
-3. **POS Kasir Satu Pintu & Kontrol Inventaris:** Pengelolaan reservasi *walk-in*/WA, pelunasan sisa DP, sewa raket (status *Dipinjam*/*Sudah Dikembalikan*), dan penjualan *shuttlecock* dalam satu nota terpadu.
-4. **Laporan Laba/Rugi & Analitik Okupansi Otomatis:** Rekap pemasukan (Tunai vs QRIS, termasuk DP hangus) dan pengeluaran operasional GOR untuk menghasilkan laporan *Net Profit* (ekspor Excel/CSV/PDF) serta grafik *Occupancy Rate*.
-
----
-
-## Profil Pengguna (User Roles)
-
-| Role | Akses & Kebutuhan Utama |
-| --- | --- |
-| **Pelanggan** | Cek matriks jadwal real-time lewat HP, booking (DP / Lunas QRIS / Bayar di Tempat tanpa DP), lihat nota digital, serta *self-service reschedule* / pembatalan. |
-| **Admin / Kasir GOR** | Dashboard 1 halaman untuk input booking *walk-in*/WA cepat, verifikasi kode booking, POS pelunasan sisa DP, catat sewa raket & penjualan *shuttlecock*, serta input pengeluaran harian. |
-| **Owner / Pemilik GOR** | Pengaturan tarif dinamis (*Dynamic Pricing*), validasi laporan keuangan Laba/Rugi bersih, pantau grafik *Occupancy Rate*, serta manajemen member rutin & kode promo. |
-
----
-
-## Cakupan Modul & Aturan Bisnis Kunci
-
-1. **Modul 1 — Manajemen Lapangan, Kalender Real-Time & Dynamic Pricing (`FR-01`)**
-   - Katalog & spesifikasi lapangan (foto, jenis karpet/lantai, jam operasional).
-   - Tarif dinamis berdasarkan waktu & hari (siang normal vs *Peak Hour* malam lampu penuh, *Weekday* vs *Weekend*).
-   - Matriks jadwal 4 warna status:
-     - **Hijau (`Available`):** Slot kosong, bisa dipesan.
-     - **Kuning (`Booked Unpaid / Hold`):** Pesanan bayar di tempat tanpa DP atau sedang dalam masa tunggu pembayaran QRIS; slot tanpa DP dapat diambil alih (*override*) oleh pelanggan lain yang langsung membayar DP/Lunas.
-     - **Merah (`Locked DP / Lunas`):** Sudah dibayar minimal DP atau Lunas dan terkunci eksklusif.
-     - **Abu-abu (`Closed / Maintenance`):** Jam sudah lewat atau lapangan sedang perbaikan.
-2. **Modul 2 — Sistem Booking, Pembayaran QRIS & Override Engine (`FR-02`, `FR-03`, `FR-04`)**
-   - Integrasi QRIS (*Payment Gateway Sandbox* Midtrans/Xendit) dengan *Payment Hold Timer* **10 menit** (`expired_at`).
-   - Mekanisme **Override** otomatis untuk pesanan tanpa DP (Kuning) saat pelanggan lain membayar DP via QRIS, disertai notifikasi ke pemesan sebelumnya.
-   - Input booking manual cepat 1 klik untuk Admin/Kasir dan notifikasi WhatsApp.
-3. **Modul 3 — Reschedule & Kebijakan Pembatalan (`FR-05`)**
-   - Pelanggan dapat *reschedule* mandiri maksimal **1 kali per transaksi** dan maksimal **H-1** ke slot kosong setara (selisih harga ke jam lebih mahal otomatis ditambahkan ke sisa tagihan kasir).
-   - Pembatalan mencatat status dana DP secara otomatis sebagai **Hangus (*Forfeit*)** (masuk ke pendapatan pembatalan) atau **Refund**.
-4. **Modul 4 — Add-Ons & POS Kasir Lapangan (`FR-06`)**
-   - Manajemen stok sewa raket (pelacakan status *Dipinjam* vs *Sudah Dikembalikan*) dan stok *shuttlecock* (per biji / per slop).
-   - POS kasir satu pintu untuk pelunasan sisa DP + tagihan tambahan (Tunai / QRIS) maupun pembelian langsung (*walk-in*).
-5. **Modul 5 — Laporan Keuangan Laba/Rugi & Analitik Okupansi (`FR-07`, `FR-08`)**
-   - Pencatatan pemasukan otomatis (Tunai vs QRIS) + form input pengeluaran operasional (listrik, beli stok *shuttlecock*, perawatan net/karpet, gaji).
-   - Ringkasan Laba Bersih harian/mingguan/bulanan, ekspor **`.xlsx` / `.csv` / `.pdf`**, dan grafik *Occupancy Rate* per lapangan & per jam.
-6. **Modul 6 — Manajemen Pelanggan, Member Rutin & Promo (`FR-09` — *Should Have*)**
-   - Database riwayat pelanggan (nama, nomor WhatsApp, frekuensi main), jadwal rutin (*Recurring Member* bulanan), kode voucher promo jam sepi, dan pengingat WhatsApp.
-
-### Kebutuhan Non-Fungsional Utama
-- **NFR-01 (Responsiveness):** Nyaman di *smartphone* (pelanggan) dan tablet/desktop (Admin/Kasir & Owner).
-- **NFR-02 (Concurrency & Integrity):** Mendukung transaksi database konkuren (*locking*) dan batas waktu pembayaran agar 0% *double booking*.
-- **NFR-03 (Security):** Autentikasi terenkripsi dengan pemisahan hak akses ketat per *role*.
-- **NFR-04 (Performance):** Waktu muat matriks jadwal & pemrosesan kasir maksimal **2–3 detik**.
+1. **Modul 1 — Katalog 4 Lapangan, Kalender Real-Time & Dynamic Pricing (`FR-01`)**
+   - Antarmuka minimalis terinspirasi AYO Indonesia (tampilan *Per Lapangan* + toggle *Matriks 4 Lapangan*).
+   - Tarif dinamis otomatis (*Weekday/Weekend* × *Pagi–Sore/Peak Hour Malam*) dan 4 status warna (**Hijau** Tersedia, **Kuning** Menunggu DP/Hold, **Merah** Terkunci DP/Lunas, **Abu-abu** Selesai/Perbaikan).
+2. **Modul 2 — Mesin Booking, QRIS 10 Menit & Override Engine (`FR-02`, `FR-03`, `FR-04`, `NFR-02`)**
+   - Penguncian transaksi konkuren (`activeLockKey` unique constraint) untuk **0% Double Booking**.
+   - Pembayaran DP 50% / Lunas via QRIS (QR Code nyata + **Countdown Timer 10 menit** + Webhook Simulator & dukungan Midtrans Sandbox).
+   - Mekanisme **Hold & Override**: Pesanan Tanpa DP (Kuning) dapat diambil alih otomatis saat pelanggan lain menyelesaikan pembayaran DP QRIS, lengkap dengan log notifikasi WhatsApp otomatis.
+   - Input reservasi manual 1 klik (*Walk-In* / *WhatsApp*) pada matriks dashboard Admin.
+3. **Modul 3 — Reschedule Mandiri & Kebijakan Pembatalan (`FR-05`)**
+   - Pindah jadwal mandiri (maks 1x, H-1 ke slot Hijau setara) dengan penyesuaian otomatis selisih tarif ke sisa tagihan kasir.
+   - Pembatalan otomatis melepas slot dan mencatat perlakuan dana DP (**DP Hangus/Forfeit** vs **Refund**).
+4. **Modul 4 — Add-Ons & POS Kasir Satu Pintu (`/admin/pos`, `/admin/inventory`) (`FR-06`)**
+   - Pelunasan sisa DP lapangan + tambah sewa raket & penjualan *shuttlecock* dalam satu nota terpadu, plus penjualan langsung *walk-in*.
+   - Pelacakan peminjaman raket (*Dipinjam* vs *Sudah Dikembalikan*) dengan pemulihan stok otomatis.
+5. **Modul 5 — Laporan Keuangan Laba/Rugi & Analitik Okupansi (`/owner`, `/admin/finance`) (`FR-07`, `FR-08`)**
+   - Buku Kas otomatis (pemisahan **Tunai vs QRIS**, pendapatan DP hangus, sewa raket, *shuttlecock*) + pencatatan pengeluaran operasional.
+   - Grafik **Occupancy Rate (%)** per jam operasional dan per 4 lapangan + ekspor langsung **Excel (`.xlsx`)**, **CSV (`.csv`)**, dan **PDF (`.pdf`)**.
+6. **Modul 6 — Manajemen Pelanggan, Member Rutin & Voucher Promo (`/owner/customers`, `/owner/promos`) (`FR-09`)**
+   - Database riwayat penyewa otomatis, jadwal berulang (**Recurring Member** mingguan), voucher promo khusus jam sepi (`PAGIHEMAT`, `MEMBER15K`), dan log notifikasi WhatsApp (`wa.me`).
 
 ---
 
-## Rencana Tech Stack & Layanan Pendukung
+## Cara Menjalankan di Lokal (Quick Start)
 
-Berdasarkan analisis kelayakan pada proposal, rencana arsitektur yang dipersiapkan:
-- **Opsi Utama (Direkomendasikan):** Full-Stack **Next.js (App Router) + TypeScript + Tailwind CSS + shadcn/ui**, **PostgreSQL** (Supabase / Neon) dengan **Prisma / Drizzle ORM**, **Midtrans / Xendit Sandbox** (QRIS), dan deploy ke **Vercel** (Free Tier).
-- **Alternatif PHP:** **Laravel + MySQL/PostgreSQL** + Livewire/Inertia.
-- **Testing:** Pengujian *concurrency/unit*, *end-to-end*, dan dokumentasi skenario **Black Box Testing** serta **UAT Mitra**.
+Prasyarat: **Node.js >= 20** (teruji di Node `v24.15.0`) dan **npm**.
+
+```powershell
+# 1. Install dependencies
+npm install
+
+# 2. Salin environment (atau gunakan .env yang sudah disiapkan)
+Copy-Item .env.example .env
+
+# 3. Generate Prisma Client, sinkronkan database, dan isi data awal (4 lapangan + akun demo)
+npm run db:generate
+npm run db:push
+npm run db:seed
+
+# 4. Jalankan aplikasi
+npm run dev
+```
+
+Buka **http://localhost:3000**.
+
+### Akun Demo (Password semua akun: `password123`)
+| Role | Email | Halaman Utama |
+| --- | --- | --- |
+| **Owner / Pemilik GOR** | `owner@gor.test` | `/owner`, `/owner/pricing`, `/owner/customers`, `/owner/promos` |
+| **Admin / Kasir GOR** | `kasir@gor.test` | `/admin`, `/admin/pos`, `/admin/inventory`, `/admin/finance` |
+| **Pelanggan** | `pelanggan@gor.test` | `/`, `/my-bookings` |
 
 ---
 
-## Pembagian Peran & Kepemilikan Modul (4 Anggota Tim)
+## Migrasi ke PostgreSQL (Supabase / Docker)
 
-Untuk meminimalkan *merge conflict*, kode aplikasi dipisahkan berbasis modul fitur (**Feature-Based Folder Structure**):
+Secara default di lokal, proyek berjalan tanpa setup server database menggunakan SQLite WAL mode (`DATABASE_URL="file:./dev.db"`). Untuk menghubungkan ke **Supabase PostgreSQL**:
+1. Di [prisma/schema.prisma](prisma/schema.prisma), ubah `provider = "sqlite"` menjadi `provider = "postgresql"`.
+2. Isi `DATABASE_URL` di `.env` dengan connection string PostgreSQL Supabase Anda (`postgresql://postgres.<ref>:<DB_PASSWORD>@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres?pgbouncer=true`).
+3. Jalankan `npm run db:push` dan `npm run db:seed`.
+
+> **Keamanan:** Jangan pernah *commit* file `.env` (sudah terdaftar di `.gitignore`) karena berisi kredensial rahasia Supabase dan `AUTH_SECRET`.
+
+---
+
+## Pengujian & Verifikasi
+
+```powershell
+npm run typecheck   # Validasi TypeScript strict
+npm run lint        # ESLint Next.js Core Web Vitals
+npm test            # Vitest (Concurrency 0% Double Booking, QRIS Timer, Override, Reschedule, POS, Export)
+npm run build       # Next.js Production Build
+```
+
+Dokumentasi lengkap hasil pengujian tersedia di [hasil-black-box.md](docs/04-pengujian-qa/black-box/hasil-black-box.md) dan ERD di [schema-erd.md](database/erd/schema-erd.md).
+
+---
+
+## Pembagian Peran & Struktur Modul Tim (4 Mahasiswa)
 
 | No | Nama Anggota | NIM | Peran Utama | Folder / Modul Tanggung Jawab |
 | -- | --- | --- | --- | --- |
-| 1 | **Wahyu Maulana Ishaq** | `243200317` | Project Lead, DevOps & Core Booking Engine | `src/modules/auth/`, `src/modules/booking-payment/` (Modul 2), `database/migrations/`, `.github/` |
-| 2 | **Joe Alif Andi** | `243200319` | Frontend Lead & Schedule Management | `src/modules/courts-schedule/` (Modul 1), `src/modules/reschedule-cancel/` (Modul 3), `docs/02-desain-sistem/ui-ux/` |
+| 1 | **Wahyu Maulana Ishaq** | `243200317` | Project Lead, DevOps & Core Booking Engine | `src/modules/auth/`, `src/modules/booking-payment/` (Modul 2), `prisma/`, `.github/` |
+| 2 | **Joe Alif Andi** | `243200319` | Frontend Lead & Schedule Management | `src/modules/courts-schedule/` (Modul 1), `src/modules/reschedule-cancel/` (Modul 3) |
 | 3 | **‘Alwy Ma’shum** | `253200393` | POS Kasir & Inventory Management | `src/modules/pos-inventory/` (Modul 4), `database/seeds/` |
 | 4 | **Muhammad Keven Sarkol** | `243200316` | Financial Analytics, Customer Loyalty & QA | `src/modules/finance-analytics/` (Modul 5), `src/modules/customers-promo/` (Modul 6), `tests/`, `docs/04-pengujian-qa/` |
-
----
-
-## Timeline Pelaksanaan Proyek (Agile Scrum — 16 Minggu)
-
-| Minggu | Tahapan / Milestone | Fokus Deliverables |
-| --- | --- | --- |
-| **1–2** | Inisiasi & Perencanaan | Wawancara mitra GOR, PRD v2.0, Proposal Proyek Capstone |
-| **3–4** | Desain Sistem & Setup Infrastruktur | UML, ERD, Wireframe Figma, Setup Git, CI/CD GitHub Actions, Skema DB awal |
-| **5–7** | **Sprint 1:** Master Lapangan & Matriks Jadwal | Autentikasi multi-role & **Modul 1** (Katalog, *Dynamic Pricing*, Matriks 4 warna) |
-| **8–10** | **Sprint 2:** Mesin Booking, QRIS & Override DP | **Modul 2** (Booking, QRIS Sandbox, Timer 10m, Override, Walk-in 1 klik) |
-| **11–12** | **Sprint 3:** POS Kasir, Alat & Reschedule | **Modul 4** (POS kasir, raket, *shuttlecock*) & **Modul 3** (*Reschedule* & pembatalan) |
-| **13–14** | **Sprint 4:** Laporan Keuangan, Analitik & Member | **Modul 5** (Laba/Rugi, Ekspor, *Occupancy Rate*) & **Modul 6** (Member, Promo, WA) |
-| **15** | Pengujian & Evaluasi Mitra | *Black Box Testing*, UAT bersama pengelola GOR, perbaikan bug |
-| **16** | Presentasi Final & Laporan Akhir | Laporan Akhir Capstone, slide presentasi, demo aplikasi |
-
----
-
-## Struktur Direktori Proyek
-
-```text
-.
-├── .github/                  # Template PR/Issue & workflow CI/CD (GitHub Actions)
-├── database/
-│   ├── erd/                  # Rancangan ERD & skema database
-│   ├── migrations/           # File migrasi tabel relasional
-│   └── seeds/                # Data awal (lapangan, tarif dinamis, raket/kock, akun uji)
-├── docs/
-│   ├── 01-inisiasi-prd/      # Proposal, PRD v2.0, catatan wawancara mitra
-│   ├── 02-desain-sistem/     # Diagram UML (Use Case, Activity, Sequence) & UI/UX Figma
-│   ├── 03-manajemen-proyek/  # Sprint backlog, notulen mingguan, Logbook Capstone
-│   ├── 04-pengujian-qa/      # Skenario & hasil Black Box Testing serta UAT Mitra
-│   └── 05-laporan-presentasi/# Laporan Akhir Capstone & slide demo
-├── src/
-│   ├── modules/
-│   │   ├── auth/             # Autentikasi & RBAC (Pelanggan, Admin/Kasir, Owner)
-│   │   ├── courts-schedule/  # Modul 1: Katalog, Matriks Jadwal 4 Warna, Dynamic Pricing
-│   │   ├── booking-payment/  # Modul 2: Booking, Row-Locking, QRIS, Timer 10m, Override
-│   │   ├── reschedule-cancel/# Modul 3: Reschedule (maks 1x, H-1) & DP Hangus/Refund
-│   │   ├── pos-inventory/    # Modul 4: POS Kasir Satu Pintu, Sewa Raket & Shuttlecock
-│   │   ├── finance-analytics/# Modul 5: Pemasukan/Pengeluaran, Laba/Rugi, Export, Okupansi
-│   │   └── customers-promo/  # Modul 6: Riwayat Pelanggan, Recurring Member, Promo, WA
-│   └── shared/               # Komponen UI bersama, utilitas, validasi, DB client
-└── tests/
-    ├── booking-concurrency/  # Pengujian race condition, timer QRIS, dan override slot
-    ├── pos-finance/          # Pengujian kalkulasi POS & laporan Laba/Rugi
-    └── e2e/                  # Pengujian alur end-to-end
-```
-
----
-
-## Checklist Setup Sebelum Mulai Coding
-
-- [ ] Kunci aturan *edge-case* bersama mitra (nominal minimal DP, aturan override saat QRIS sedang diproses, selisih harga *reschedule* ke tarif lebih murah).
-- [ ] Kumpulkan data master riil GOR (jumlah lapangan, tarif siang/malam/weekend, harga raket & *shuttlecock*).
-- [ ] Selesaikan ERD final, diagram UML, dan wireframe Figma di `database/erd/` dan `docs/02-desain-sistem/`.
-- [ ] Undang seluruh anggota ke repo GitHub & aktifkan *Branch Protection Rule* pada branch `main`.
-- [ ] Siapkan akun *sandbox* & *free tier* (Database PostgreSQL dev/prod, Vercel, Midtrans/Xendit Sandbox, serta `ngrok`/tunnel untuk uji webhook QRIS lokal).
-- [ ] Seragamkan versi runtime, *package manager*, formatter (Prettier/ESLint), dan `.env.example` di laptop 4 anggota.
-
----
-
-## Aturan Kerja Tim (Git & Scrum)
-
-1. **Branch Protection:** Jangan *commit* langsung ke `main`. Gunakan *feature branch* per modul atau branch `develop`.
-2. **Penamaan Branch:**
-   - `feat/modul-1-schedule-matrix`
-   - `feat/modul-2-booking-qris`
-   - `feat/modul-3-reschedule-cancel`
-   - `feat/modul-4-pos-kasir`
-   - `feat/modul-5-finance-analytics`
-   - `feat/modul-6-customers-promo`
-   - `fix/<deskripsi-singkat>` | `docs/<deskripsi-singkat>`
-3. **Pull Request (PR):** Minimal 1 review dari anggota lain (atau Project Lead) sebelum *merge*, terutama jika menyentuh `src/shared/` atau `database/migrations/`.
-4. **Dokumen Referensi:** File `PRD - Web Sistem Manajemen Lapangan Badminton (Versi 2.0).pdf` saat ini berada di root (dapat dipindahkan ke `docs/01-inisiasi-prd/` bila tim sepakat).

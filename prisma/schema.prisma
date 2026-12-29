@@ -1,0 +1,317 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String    @id @default(cuid())
+  name         String
+  email        String    @unique
+  phone        String
+  passwordHash String
+  role         String    @default("CUSTOMER") // CUSTOMER | ADMIN | OWNER
+  isMember     Boolean   @default(false)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  bookings       Booking[]
+  expenses       Expense[]
+  posSales       PosSale[]
+  recurringPlans RecurringPlan[]
+}
+
+model VenueSetting {
+  id                 String   @id @default("default")
+  venueName          String   @default("GOR Cahaya Kendal")
+  address            String   @default("Jl. Raya Soekarno-Hatta No. 88, Kendal, Jawa Tengah")
+  city               String   @default("Kabupaten Kendal, Jawa Tengah")
+  description        String   @default("GOR Badminton indoor dengan 4 lapangan berkualitas (karpet vinyl BWF dan kayu parket), pencahayaan LED merata, area parkir luas, serta layanan sewa raket dan penjualan shuttlecock di tempat.")
+  rules              String   @default("1. Wajib menggunakan sepatu badminton bersih (non-marking) saat memasuki area lapangan.\n2. Pesanan tanpa DP (status Kuning) dapat diambil alih otomatis oleh pelanggan yang membayar DP via QRIS terlebih dahulu.\n3. Perubahan jadwal mandiri maksimal 1 kali dan paling lambat H-1 sebelum jadwal bermain.\n4. Dilarang merokok, makan, atau membawa minuman tanpa tutup ke area karpet lapangan.")
+  openHour           Int      @default(7)
+  closeHour          Int      @default(23)
+  dpPercent          Int      @default(50)
+  holdMinutes        Int      @default(10)
+  rescheduleMinHours Int      @default(24)
+  maxRescheduleCount Int      @default(1)
+  whatsappAdmin      String   @default("6281234567890")
+  updatedAt          DateTime @updatedAt
+}
+
+model Court {
+  id           String   @id @default(cuid())
+  code         String   @unique
+  name         String
+  surfaceType  String
+  isIndoor     Boolean  @default(true)
+  description  String
+  imageUrl     String
+  status       String   @default("ACTIVE") // ACTIVE | MAINTENANCE
+  displayOrder Int      @default(1)
+  basePrice    Int      @default(35000)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  pricingRules   PricingRule[]
+  bookingSlots   BookingSlot[]
+  recurringPlans RecurringPlan[]
+}
+
+model PricingRule {
+  id           String   @id @default(cuid())
+  courtId      String
+  label        String
+  dayType      String // WEEKDAY | WEEKEND
+  startHour    Int
+  endHour      Int
+  pricePerHour Int
+  isPeak       Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  court Court @relation(fields: [courtId], references: [id], onDelete: Cascade)
+
+  @@index([courtId, dayType])
+}
+
+model Booking {
+  id                  String    @id @default(cuid())
+  bookingCode         String    @unique
+  userId              String?
+  customerName        String
+  customerPhone       String
+  source              String    @default("ONLINE") // ONLINE | WALKIN | WHATSAPP | RECURRING
+  status              String    @default("PAYMENT_PENDING") // UNPAID_HOLD | PAYMENT_PENDING | LOCKED_DP | PAID | COMPLETED | CANCELLED | EXPIRED | OVERRIDDEN_CANCELLED
+  paymentOption       String    @default("QRIS_DP") // QRIS_DP | QRIS_FULL | PAY_AT_VENUE | CASH_DP | CASH_FULL
+  courtSubtotal       Int       @default(0)
+  addOnSubtotal       Int       @default(0)
+  discountAmount      Int       @default(0)
+  totalAmount         Int       @default(0)
+  dpRequired          Int       @default(0)
+  paidAmount          Int       @default(0)
+  remainingBalance    Int       @default(0)
+  rescheduleCount     Int       @default(0)
+  dpDisposition       String    @default("NONE") // NONE | FORFEITED | REFUNDED
+  cancelReason        String?
+  voucherId           String?
+  recurringPlanId     String?
+  overridingBookingId String?
+  expiredAt           DateTime?
+  notes               String?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  user          User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  voucher       Voucher?          @relation(fields: [voucherId], references: [id], onDelete: SetNull)
+  recurringPlan RecurringPlan?    @relation(fields: [recurringPlanId], references: [id], onDelete: SetNull)
+  slots         BookingSlot[]
+  payments      Payment[]
+  addOns        BookingAddOn[]
+  ledgerEntries CashLedger[]
+  notifications NotificationLog[]
+
+  @@index([status, expiredAt])
+  @@index([customerPhone])
+}
+
+model BookingSlot {
+  id            String   @id @default(cuid())
+  bookingId     String
+  courtId       String
+  playDate      String // YYYY-MM-DD
+  startHour     Int // 7..22
+  endHour       Int // 8..23
+  unitPrice     Int
+  isPeak        Boolean  @default(false)
+  lockStatus    String   @default("PAYMENT_PENDING") // UNPAID_HOLD | PAYMENT_PENDING | LOCKED | RELEASED
+  activeLockKey String?  @unique // "${courtId}_${playDate}_${startHour}" when PAYMENT_PENDING or LOCKED
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  court   Court   @relation(fields: [courtId], references: [id], onDelete: Cascade)
+
+  @@index([playDate, courtId])
+  @@index([bookingId])
+}
+
+model Payment {
+  id          String    @id @default(cuid())
+  bookingId   String
+  orderRef    String    @unique
+  type        String // DP | FULL | SETTLEMENT | REFUND
+  method      String // QRIS | CASH
+  amount      Int
+  status      String    @default("PENDING") // PENDING | PAID | EXPIRED | FAILED | REFUNDED
+  qrisPayload String?
+  expiredAt   DateTime?
+  paidAt      DateTime?
+  providerRef String?
+  createdAt   DateTime  @default(now())
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId])
+  @@index([status, expiredAt])
+}
+
+model InventoryItem {
+  id             String   @id @default(cuid())
+  sku            String   @unique
+  name           String
+  category       String // RACKET | SHUTTLECOCK
+  unit           String
+  price          Int
+  totalStock     Int
+  availableStock Int
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  bookingAddOns BookingAddOn[]
+  posSaleItems  PosSaleItem[]
+}
+
+model BookingAddOn {
+  id              String    @id @default(cuid())
+  bookingId       String
+  inventoryItemId String
+  itemName        String
+  category        String // RACKET | SHUTTLECOCK
+  quantity        Int
+  unitPrice       Int
+  subtotal        Int
+  rentalStatus    String    @default("NA") // NA | BORROWED | RETURNED
+  borrowedAt      DateTime?
+  returnedAt      DateTime?
+  addedAt         DateTime  @default(now())
+
+  booking       Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  inventoryItem InventoryItem @relation(fields: [inventoryItemId], references: [id])
+
+  @@index([bookingId])
+  @@index([rentalStatus])
+}
+
+model PosSale {
+  id            String   @id @default(cuid())
+  receiptCode   String   @unique
+  customerName  String
+  customerPhone String?
+  paymentMethod String // CASH | QRIS
+  totalAmount   Int
+  cashierId     String?
+  createdAt     DateTime @default(now())
+
+  cashier       User?         @relation(fields: [cashierId], references: [id], onDelete: SetNull)
+  items         PosSaleItem[]
+  ledgerEntries CashLedger[]
+}
+
+model PosSaleItem {
+  id              String    @id @default(cuid())
+  posSaleId       String
+  inventoryItemId String
+  itemName        String
+  category        String // RACKET | SHUTTLECOCK
+  quantity        Int
+  unitPrice       Int
+  subtotal        Int
+  rentalStatus    String    @default("NA") // NA | BORROWED | RETURNED
+  returnedAt      DateTime?
+
+  posSale       PosSale       @relation(fields: [posSaleId], references: [id], onDelete: Cascade)
+  inventoryItem InventoryItem @relation(fields: [inventoryItemId], references: [id])
+}
+
+model Expense {
+  id           String   @id @default(cuid())
+  category     String // LISTRIK_LAMPU | STOK_SHUTTLECOCK | PERAWATAN_LAPANGAN | KEBERSIHAN | GAJI | LAINNYA
+  description  String
+  amount       Int
+  expenseDate  String // YYYY-MM-DD
+  recordedById String?
+  createdAt    DateTime @default(now())
+
+  recordedBy   User?        @relation(fields: [recordedById], references: [id], onDelete: SetNull)
+  ledgerEntry  CashLedger[]
+
+  @@index([expenseDate])
+}
+
+model CashLedger {
+  id            String   @id @default(cuid())
+  entryDate     String // YYYY-MM-DD
+  direction     String // INCOME | EXPENSE
+  category      String // BOOKING_DP | BOOKING_SETTLEMENT | DP_FORFEITED | RACKET_RENTAL | SHUTTLECOCK_SALE | DP_REFUND | OPERATIONAL_EXPENSE
+  paymentMethod String // QRIS | CASH
+  amount        Int
+  description   String
+  bookingId     String?
+  posSaleId     String?
+  expenseId     String?
+  createdAt     DateTime @default(now())
+
+  booking Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  posSale PosSale? @relation(fields: [posSaleId], references: [id], onDelete: SetNull)
+  expense Expense? @relation(fields: [expenseId], references: [id], onDelete: SetNull)
+
+  @@index([entryDate, direction])
+}
+
+model Voucher {
+  id            String   @id @default(cuid())
+  code          String   @unique
+  title         String
+  discountType  String // PERCENT | FIXED
+  discountValue Int
+  offPeakOnly   Boolean  @default(false)
+  minTotal      Int      @default(0)
+  maxQuota      Int      @default(100)
+  usedCount     Int      @default(0)
+  validFrom     String // YYYY-MM-DD
+  validUntil    String // YYYY-MM-DD
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+
+  bookings Booking[]
+}
+
+model RecurringPlan {
+  id            String   @id @default(cuid())
+  customerName  String
+  customerPhone String
+  userId        String?
+  courtId       String
+  dayOfWeek     Int // 0 (Sun) .. 6 (Sat)
+  startHour     Int
+  durationHours Int      @default(2)
+  weeksCount    Int      @default(4)
+  startDate     String // YYYY-MM-DD
+  status        String   @default("ACTIVE") // ACTIVE | COMPLETED | CANCELLED
+  createdAt     DateTime @default(now())
+
+  user     User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  court    Court     @relation(fields: [courtId], references: [id], onDelete: Cascade)
+  bookings Booking[]
+}
+
+model NotificationLog {
+  id             String   @id @default(cuid())
+  bookingId      String?
+  recipientName  String
+  recipientPhone String
+  eventType      String // BOOKING_CREATED | QRIS_PAID | SLOT_OVERRIDDEN | RESCHEDULED | CANCELLED | REMINDER
+  message        String
+  channel        String   @default("WHATSAPP")
+  status         String   @default("SIMULATED") // SIMULATED | SENT | FAILED
+  waLink         String
+  createdAt      DateTime @default(now())
+
+  booking Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+}

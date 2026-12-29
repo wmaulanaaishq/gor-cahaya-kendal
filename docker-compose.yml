@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: gor-cahaya-kendal-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: gor_admin
+      POSTGRES_PASSWORD: gor_password_dev
+      POSTGRES_DB: gor_cahaya_kendal
+    ports:
+      - "5432:5432"
+    volumes:
+      - gor_pgdata:/var/lib/postgresql/data
+
+volumes:
+  gor_pgdata:

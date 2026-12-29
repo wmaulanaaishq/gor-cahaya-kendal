@@ -3,6 +3,12 @@
 .env.*
 !.env.example
 
+# Local SQLite database
+prisma/*.db
+prisma/*.db-journal
+prisma/*.db-shm
+prisma/*.db-wal
+
 # Dependencies
 node_modules/
 vendor/
@@ -24,6 +30,7 @@ pnpm-debug.log*
 yarn-debug.log*
 .cache/
 .turbo/
+*.tsbuildinfo
 
 # Testing & Coverage
 coverage/

@@ -1,0 +1,18 @@
+import {
+  addAddOnToBooking,
+  addBookingAddOnSchema,
+} from "@/modules/pos-inventory/service";
+import { requireRole } from "@/modules/auth/session";
+import { fail, ok } from "@/shared/utils/api-response";
+
+export async function POST(req: Request) {
+  try {
+    await requireRole(["ADMIN", "OWNER"]);
+    const body = await req.json();
+    const parsed = addBookingAddOnSchema.parse(body);
+    const result = await addAddOnToBooking(parsed);
+    return ok(result, 201);
+  } catch (err) {
+    return fail(err);
+  }
+}
