@@ -68,7 +68,7 @@ export default function AdminFinancePage() {
       subtitle="Rekap pemasukan otomatis (Tunai vs QRIS) serta catat biaya operasional harian GOR."
       tabs={[
         { href: "/admin/finance", label: "Kas & Input Pengeluaran" },
-        { href: "/owner", label: "Laba/Rugi & Okupansi (Owner)" },
+        { href: "/owner", label: "Laba/Rugi & Okupansi", ownerOnly: true },
       ]}
       actions={
         <div className="flex flex-wrap items-center gap-2">

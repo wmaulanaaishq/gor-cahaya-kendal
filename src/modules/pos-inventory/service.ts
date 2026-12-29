@@ -342,7 +342,7 @@ export async function settleBookingAtPos(input: z.infer<typeof settleBookingPosS
       payment,
       amountSettled: amountDueNow,
     };
-  });
+  }, { maxWait: 10000, timeout: 20000 });
 }
 
 export async function createWalkInPosSale(
@@ -445,7 +445,7 @@ export async function createWalkInPosSale(
     }
 
     return sale;
-  });
+  }, { maxWait: 10000, timeout: 20000 });
 }
 
 export async function markRacketReturned(rentalId: string, source: "BOOKING" | "POS" = "BOOKING") {

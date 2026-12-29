@@ -26,6 +26,7 @@ interface NavItem {
 export interface PageTab {
   href: string;
   label: string;
+  ownerOnly?: boolean;
 }
 
 export function DashboardShell({
@@ -229,24 +230,26 @@ export function DashboardShell({
             {actions && <div className="flex items-center gap-2">{actions}</div>}
           </div>
 
-          {tabs && tabs.length > 0 && (
+          {tabs && tabs.filter((t) => !t.ownerOnly || isOwner).length > 1 && (
             <div className="flex items-center gap-1 overflow-x-auto border-t border-zinc-100 px-4 sm:px-6">
-              {tabs.map((tab) => {
-                const active = pathname === tab.href;
-                return (
-                  <Link
-                    key={tab.href}
-                    href={tab.href}
-                    className={`shrink-0 border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors ${
-                      active
-                        ? "border-emerald-700 text-emerald-800"
-                        : "border-transparent text-zinc-500 hover:text-zinc-900"
-                    }`}
-                  >
-                    {tab.label}
-                  </Link>
-                );
-              })}
+              {tabs
+                .filter((t) => !t.ownerOnly || isOwner)
+                .map((tab) => {
+                  const active = pathname === tab.href;
+                  return (
+                    <Link
+                      key={tab.href}
+                      href={tab.href}
+                      className={`shrink-0 border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors ${
+                        active
+                          ? "border-emerald-700 text-emerald-800"
+                          : "border-transparent text-zinc-500 hover:text-zinc-900"
+                      }`}
+                    >
+                      {tab.label}
+                    </Link>
+                  );
+                })}
             </div>
           )}
         </header>

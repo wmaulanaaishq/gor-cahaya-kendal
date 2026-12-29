@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   CalendarCheck,
@@ -27,7 +27,6 @@ interface NavbarProps {
 
 export function Navbar({ cartCount = 0, onCartClick }: NavbarProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const [user, setUser] = useState<ClientUser | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -44,8 +43,7 @@ export function Navbar({ cartCount = 0, onCartClick }: NavbarProps) {
     await fetch("/api/auth/logout", { method: "POST" });
     setUser(null);
     setMenuOpen(false);
-    router.push("/");
-    router.refresh();
+    window.location.href = "/";
   }
 
   return (

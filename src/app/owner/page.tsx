@@ -51,8 +51,10 @@ export default function OwnerDashboardPage() {
   const [period, setPeriod] = useState<"daily" | "weekly" | "monthly">("monthly");
   const [finance, setFinance] = useState<FinanceSummary | null>(null);
   const [occupancy, setOccupancy] = useState<OccupancyData | null>(null);
+  const [loading, setLoading] = useState(true);
 
   const loadAll = useCallback(async (p: string) => {
+    setLoading(true);
     const [fRes, oRes] = await Promise.all([
       fetch(`/api/finance/summary?period=${p}`),
       fetch(`/api/analytics/occupancy?period=${p}`),
@@ -60,6 +62,7 @@ export default function OwnerDashboardPage() {
     const [fJson, oJson] = await Promise.all([fRes.json(), oRes.json()]);
     if (fJson.ok) setFinance(fJson.data);
     if (oJson.ok) setOccupancy(oJson.data);
+    setLoading(false);
   }, []);
 
   useEffect(() => {
@@ -108,6 +111,12 @@ export default function OwnerDashboardPage() {
       }
     >
       {/* Top 4 Minimalist KPI Cards */}
+      {loading && !finance ? (
+        <div className="rounded-xl border border-zinc-200 bg-white p-10 text-center text-sm text-zinc-500">
+          Memuat laporan Laba/Rugi &amp; analitik okupansi...
+        </div>
+      ) : (
+      <>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-zinc-200 bg-white p-5">
           <p className="text-xs font-medium text-zinc-500">Total Pemasukan</p>
@@ -263,6 +272,8 @@ export default function OwnerDashboardPage() {
           </div>
         </div>
       </div>
+      </>
+      )}
     </DashboardShell>
   );
 }

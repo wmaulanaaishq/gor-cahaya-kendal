@@ -115,7 +115,7 @@ export default function BookingDetailPage() {
   const [loading, setLoading] = useState(true);
   const [secondsLeft, setSecondsLeft] = useState<number>(0);
   const [simulating, setSimulating] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   const loadBooking = useCallback(async () => {
     const res = await fetch(`/api/bookings/${code}`);
@@ -168,10 +168,16 @@ export default function BookingDetailPage() {
         json.data.overriddenCount > 0
           ? ` (${json.data.overriddenCount} pesanan tanpa DP sebelumnya otomatis dibatalkan & diberi notifikasi).`
           : "";
-      setMessage(`Pembayaran QRIS terverifikasi otomatis! Slot kini TERKUNCI.${ovNote}`);
+      setMessage({
+        type: "success",
+        text: `Pembayaran QRIS terverifikasi otomatis! Slot kini TERKUNCI.${ovNote}`,
+      });
       await loadBooking();
     } else {
-      setMessage(json.error ?? "Gagal memverifikasi pembayaran");
+      setMessage({
+        type: "error",
+        text: json.error ?? "Gagal memverifikasi pembayaran",
+      });
     }
     setSimulating(false);
   }
@@ -212,9 +218,19 @@ export default function BookingDetailPage() {
         ) : (
           <div className="space-y-5">
             {message && (
-              <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-900">
-                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
-                <span>{message}</span>
+              <div
+                className={`flex items-start gap-2.5 rounded-xl border p-4 text-sm font-medium ${
+                  message.type === "error"
+                    ? "border-red-200 bg-red-50 text-red-900"
+                    : "border-emerald-200 bg-emerald-50 text-emerald-900"
+                }`}
+              >
+                {message.type === "error" ? (
+                  <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
+                ) : (
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
+                )}
+                <span>{message.text}</span>
               </div>
             )}
 

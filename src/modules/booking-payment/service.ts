@@ -407,7 +407,7 @@ export async function createBooking(
       overriddenBookingsToNotify,
       isOverridingPending: isQris && overridingIds.size > 0,
     };
-  });
+  }, { maxWait: 10000, timeout: 20000 });
 
   // 6. Post-transaction WhatsApp notification logs
   const slotLabel = formatHourRange(
@@ -504,140 +504,138 @@ export async function confirmQrisPayment(params: {
     );
   }
 
-  const outcome = await prisma.$transaction(async (tx) => {
-    const payment = await tx.payment.update({
-      where: { id: paymentLookup.id },
-      data: {
-        status: "PAID",
-        paidAt: now,
-        providerRef: params.providerRef ?? `SIM-${Date.now()}`,
-      },
-    });
+  const outcome = await prisma.$transaction(
+    async (tx) => {
+      const booking = paymentLookup.booking;
+      const newPaidAmount = booking.paidAmount + paymentLookup.amount;
+      const newRemaining = Math.max(0, booking.totalAmount - newPaidAmount);
+      const newStatus = newRemaining === 0 ? "PAID" : "LOCKED_DP";
 
-    const booking = await tx.booking.findUniqueOrThrow({
-      where: { id: paymentLookup.bookingId },
-      include: { slots: { include: { court: true } }, addOns: true },
-    });
+      // Execute independent confirmation writes in parallel for minimal latency
+      const [payment, updatedBooking] = await Promise.all([
+        tx.payment.update({
+          where: { id: paymentLookup.id },
+          data: {
+            status: "PAID",
+            paidAt: now,
+            providerRef: params.providerRef ?? `SIM-${Date.now()}`,
+          },
+        }),
+        tx.booking.update({
+          where: { id: booking.id },
+          data: {
+            paidAmount: newPaidAmount,
+            remainingBalance: newRemaining,
+            status: newStatus,
+            expiredAt: null,
+          },
+          include: { slots: { include: { court: true } }, addOns: true, payments: true },
+        }),
+        tx.bookingSlot.updateMany({
+          where: { bookingId: booking.id },
+          data: { lockStatus: "LOCKED" },
+        }),
+        tx.cashLedger.create({
+          data: {
+            entryDate: getTodayWib(now),
+            direction: "INCOME",
+            category: newRemaining === 0 ? "BOOKING_SETTLEMENT" : "BOOKING_DP",
+            paymentMethod: "QRIS",
+            amount: paymentLookup.amount,
+            description: `Pembayaran QRIS (${paymentLookup.type}) Booking ${booking.bookingCode} (${booking.customerName})`,
+            bookingId: booking.id,
+          },
+        }),
+        ...(booking.voucherId
+          ? [
+              tx.voucher.update({
+                where: { id: booking.voucherId },
+                data: { usedCount: { increment: 1 } },
+              }),
+            ]
+          : []),
+      ]);
 
-    const newPaidAmount = booking.paidAmount + payment.amount;
-    const newRemaining = Math.max(0, booking.totalAmount - newPaidAmount);
-    const newStatus = newRemaining === 0 ? "PAID" : "LOCKED_DP";
+      // OVERRIDE ENGINE: Find & cancel any UNPAID_HOLD booking on the exact same court+date+hours
+      const overriddenList: Array<{
+        id: string;
+        bookingCode: string;
+        customerName: string;
+        customerPhone: string;
+        courtName: string;
+        playDate: string;
+        slotRange: string;
+      }> = [];
 
-    const updatedBooking = await tx.booking.update({
-      where: { id: booking.id },
-      data: {
-        paidAmount: newPaidAmount,
-        remainingBalance: newRemaining,
-        status: newStatus,
-        expiredAt: null,
-      },
-      include: { slots: { include: { court: true } }, addOns: true, payments: true },
-    });
+      const slotCriteria = booking.slots.map((s) => ({
+        courtId: s.courtId,
+        playDate: s.playDate,
+        startHour: s.startHour,
+      }));
 
-    await tx.bookingSlot.updateMany({
-      where: { bookingId: booking.id },
-      data: { lockStatus: "LOCKED" },
-    });
-
-    // Mark any pre-booked rackets as ready/borrowed or keep NA until check-in
-    // Record income in CashLedger
-    await tx.cashLedger.create({
-      data: {
-        entryDate: getTodayWib(now),
-        direction: "INCOME",
-        category: newRemaining === 0 ? "BOOKING_SETTLEMENT" : "BOOKING_DP",
-        paymentMethod: "QRIS",
-        amount: payment.amount,
-        description: `Pembayaran QRIS (${payment.type}) Booking ${booking.bookingCode} (${booking.customerName})`,
-        bookingId: booking.id,
-      },
-    });
-
-    if (booking.voucherId) {
-      await tx.voucher.update({
-        where: { id: booking.voucherId },
-        data: { usedCount: { increment: 1 } },
-      });
-    }
-
-    // OVERRIDE ENGINE: Find & cancel any UNPAID_HOLD booking on the exact same court+date+hours
-    const overriddenList: Array<{
-      id: string;
-      bookingCode: string;
-      customerName: string;
-      customerPhone: string;
-      courtName: string;
-      playDate: string;
-      slotRange: string;
-    }> = [];
-
-    const slotCriteria = booking.slots.map((s) => ({
-      courtId: s.courtId,
-      playDate: s.playDate,
-      startHour: s.startHour,
-    }));
-
-    const conflictingUnpaidSlots = await tx.bookingSlot.findMany({
-      where: {
-        bookingId: { not: booking.id },
-        lockStatus: "UNPAID_HOLD",
-        OR: slotCriteria,
-      },
-      include: {
-        booking: { include: { addOns: true, slots: { include: { court: true } } } },
-      },
-    });
-
-    const uniqueOverriddenBookingIds = Array.from(
-      new Set(conflictingUnpaidSlots.map((s) => s.bookingId))
-    );
-
-    for (const oldId of uniqueOverriddenBookingIds) {
-      const oldBooking = conflictingUnpaidSlots.find((s) => s.bookingId === oldId)?.booking;
-      if (!oldBooking || oldBooking.status !== "UNPAID_HOLD") continue;
-
-      await tx.booking.update({
-        where: { id: oldId },
-        data: {
-          status: "OVERRIDDEN_CANCELLED",
-          cancelReason: `Slot diambil alih otomatis (override) oleh booking DP/Lunas ${booking.bookingCode}`,
+      const conflictingUnpaidSlots = await tx.bookingSlot.findMany({
+        where: {
+          bookingId: { not: booking.id },
+          lockStatus: "UNPAID_HOLD",
+          OR: slotCriteria,
+        },
+        include: {
+          booking: { include: { addOns: true, slots: { include: { court: true } } } },
         },
       });
 
-      await tx.bookingSlot.updateMany({
-        where: { bookingId: oldId },
-        data: { lockStatus: "RELEASED", activeLockKey: null },
-      });
+      const uniqueOverriddenBookingIds = Array.from(
+        new Set(conflictingUnpaidSlots.map((s) => s.bookingId))
+      );
 
-      for (const a of oldBooking.addOns) {
-        await tx.inventoryItem.update({
-          where: { id: a.inventoryItemId },
-          data: { availableStock: { increment: a.quantity } },
+      for (const oldId of uniqueOverriddenBookingIds) {
+        const oldBooking = conflictingUnpaidSlots.find((s) => s.bookingId === oldId)?.booking;
+        if (!oldBooking || oldBooking.status !== "UNPAID_HOLD") continue;
+
+        await Promise.all([
+          tx.booking.update({
+            where: { id: oldId },
+            data: {
+              status: "OVERRIDDEN_CANCELLED",
+              cancelReason: `Slot diambil alih otomatis (override) oleh booking DP/Lunas ${booking.bookingCode}`,
+            },
+          }),
+          tx.bookingSlot.updateMany({
+            where: { bookingId: oldId },
+            data: { lockStatus: "RELEASED", activeLockKey: null },
+          }),
+          ...oldBooking.addOns.map((a) =>
+            tx.inventoryItem.update({
+              where: { id: a.inventoryItemId },
+              data: { availableStock: { increment: a.quantity } },
+            })
+          ),
+        ]);
+
+        const sortedOld = [...oldBooking.slots].sort((a, b) => a.startHour - b.startHour);
+        overriddenList.push({
+          id: oldBooking.id,
+          bookingCode: oldBooking.bookingCode,
+          customerName: oldBooking.customerName,
+          customerPhone: oldBooking.customerPhone,
+          courtName: sortedOld[0]?.court.name ?? "Lapangan",
+          playDate: sortedOld[0]?.playDate ?? "",
+          slotRange:
+            sortedOld.length > 0
+              ? formatHourRange(sortedOld[0].startHour, sortedOld[sortedOld.length - 1].endHour)
+              : "",
         });
       }
 
-      const sortedOld = [...oldBooking.slots].sort((a, b) => a.startHour - b.startHour);
-      overriddenList.push({
-        id: oldBooking.id,
-        bookingCode: oldBooking.bookingCode,
-        customerName: oldBooking.customerName,
-        customerPhone: oldBooking.customerPhone,
-        courtName: sortedOld[0]?.court.name ?? "Lapangan",
-        playDate: sortedOld[0]?.playDate ?? "",
-        slotRange:
-          sortedOld.length > 0
-            ? formatHourRange(sortedOld[0].startHour, sortedOld[sortedOld.length - 1].endHour)
-            : "",
-      });
-    }
-
-    return {
-      alreadyPaid: false,
-      booking: updatedBooking,
-      payment,
-      overriddenList,
-    };
-  });
+      return {
+        alreadyPaid: false,
+        booking: updatedBooking,
+        payment,
+        overriddenList,
+      };
+    },
+    { maxWait: 10000, timeout: 20000 }
+  );
 
   // WhatsApp notifications outside transaction
   const sortedSlots = [...outcome.booking.slots].sort((a, b) => a.startHour - b.startHour);

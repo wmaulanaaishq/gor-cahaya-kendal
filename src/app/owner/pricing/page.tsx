@@ -38,16 +38,19 @@ interface VenueConfig {
 export default function OwnerPricingPage() {
   const [courts, setCourts] = useState<CourtItem[]>([]);
   const [venue, setVenue] = useState<VenueConfig | null>(null);
+  const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
+    setLoading(true);
     const res = await fetch("/api/courts");
     const json = await res.json();
     if (json.ok) {
       setCourts(json.data.courts);
       setVenue(json.data.venue);
     }
+    setLoading(false);
   }, []);
 
   useEffect(() => {
@@ -126,6 +129,12 @@ export default function OwnerPricingPage() {
       {toast && (
         <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900">
           {toast}
+        </div>
+      )}
+
+      {loading && courts.length === 0 && (
+        <div className="mb-6 rounded-xl border border-zinc-200 bg-white p-10 text-center text-sm text-zinc-500">
+          Memuat pengaturan 4 lapangan &amp; tarif dinamis...
         </div>
       )}
 

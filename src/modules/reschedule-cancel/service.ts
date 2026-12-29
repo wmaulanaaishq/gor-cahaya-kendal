@@ -168,7 +168,7 @@ export async function rescheduleBooking(
       },
       include: { slots: { include: { court: true }, orderBy: { startHour: "asc" } } },
     });
-  });
+  }, { maxWait: 10000, timeout: 20000 });
 
   const rangeStr = formatHourRange(targetHours[0], targetHours[targetHours.length - 1] + 1);
   const diffNote =
@@ -303,7 +303,7 @@ export async function cancelBooking(
     }
 
     return cancelled;
-  });
+  }, { maxWait: 10000, timeout: 20000 });
 
   const dpText =
     disposition === "FORFEITED"
