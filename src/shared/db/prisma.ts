@@ -17,12 +17,15 @@ if (process.env.NODE_ENV !== "production") {
 
 export async function ensureSqlitePragmas() {
   if (globalForPrisma.walInitialized) return;
+  if (!process.env.DATABASE_URL?.startsWith("file:")) {
+    globalForPrisma.walInitialized = true;
+    return;
+  }
   try {
     await prisma.$queryRawUnsafe("PRAGMA journal_mode = WAL;");
     await prisma.$queryRawUnsafe("PRAGMA busy_timeout = 5000;");
     globalForPrisma.walInitialized = true;
   } catch {
-    // Non-SQLite database (e.g. PostgreSQL) ignores SQLite PRAGMAs
     globalForPrisma.walInitialized = true;
   }
 }
