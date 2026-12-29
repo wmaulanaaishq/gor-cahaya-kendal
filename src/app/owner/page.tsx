@@ -68,8 +68,12 @@ export default function OwnerDashboardPage() {
 
   return (
     <DashboardShell
-      title="Dashboard Pemilik GOR — Laba/Rugi & Analitik Okupansi"
-      subtitle="Pantau Laba Bersih (Net Profit), pemisahan Tunai vs QRIS, serta tingkat keterisian 4 lapangan."
+      title="Keuangan & Analitik Okupansi"
+      subtitle="Pantau Laba Bersih (Net Profit), Tunai vs QRIS, serta tingkat keterisian 4 lapangan."
+      tabs={[
+        { href: "/owner", label: "Laba/Rugi & Okupansi" },
+        { href: "/admin/finance", label: "Kas & Input Pengeluaran" },
+      ]}
       actions={
         <div className="flex flex-wrap items-center gap-2">
           <select

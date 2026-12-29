@@ -64,8 +64,12 @@ export default function AdminFinancePage() {
 
   return (
     <DashboardShell
-      title="Pembukuan Kas & Pengeluaran Operasional"
-      subtitle="Pemasukan otomatis (Tunai vs QRIS, termasuk DP hangus) serta input biaya operasional GOR."
+      title="Keuangan & Buku Kas"
+      subtitle="Rekap pemasukan otomatis (Tunai vs QRIS) serta catat biaya operasional harian GOR."
+      tabs={[
+        { href: "/admin/finance", label: "Kas & Input Pengeluaran" },
+        { href: "/owner", label: "Laba/Rugi & Okupansi (Owner)" },
+      ]}
       actions={
         <div className="flex flex-wrap items-center gap-2">
           <select

@@ -9,7 +9,6 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
-  Clock,
   Coffee,
   Grid2x2,
   Layers,
@@ -135,8 +134,10 @@ export function VenueBookingClient({
   const [expandedCourtId, setExpandedCourtId] = useState<string | null>(
     initialSchedule.courts[0]?.id ?? null
   );
-  const [showFullRules, setShowFullRules] = useState(false);
+  const [showVenueInfo, setShowVenueInfo] = useState(false);
   const [galleryOpen, setGalleryOpen] = useState(false);
+  const [showAddOns, setShowAddOns] = useState(false);
+  const [showVoucherBox, setShowVoucherBox] = useState(false);
 
   // Cart / selected slots (constrained to 1 court & 1 date per checkout transaction for atomic booking)
   const [selectedCourtId, setSelectedCourtId] = useState<string | null>(null);
@@ -370,24 +371,24 @@ export function VenueBookingClient({
           <span className="font-medium text-zinc-800">{venue?.venueName ?? "GOR Cahaya Kendal"}</span>
         </nav>
 
-        {/* Asymmetric 3-Photo Bento Gallery — Foto Asli GOR Cahaya Kendal */}
+        {/* Compact Asymmetric 3-Photo Bento Gallery — Foto Asli GOR Cahaya Kendal */}
         <section className="grid grid-cols-2 gap-3 md:grid-cols-3">
-          <div className="relative col-span-2 h-72 overflow-hidden rounded-xl bg-zinc-100 md:col-span-2 md:h-[420px]">
+          <div className="relative col-span-2 h-56 overflow-hidden rounded-xl bg-zinc-100 md:col-span-2 md:h-[320px]">
             <img
               src="/images/gallery/hero-1.jpg"
               alt="Suasana bermain badminton di GOR Cahaya Kendal"
               className="h-full w-full object-cover object-[50%_72%]"
             />
           </div>
-          <div className="col-span-2 grid grid-cols-2 gap-3 md:col-span-1 md:flex md:h-[420px] md:flex-col">
-            <div className="relative h-40 overflow-hidden rounded-xl bg-zinc-100 md:h-1/2">
+          <div className="col-span-2 grid grid-cols-2 gap-3 md:col-span-1 md:flex md:h-[320px] md:flex-col">
+            <div className="relative h-32 overflow-hidden rounded-xl bg-zinc-100 md:h-1/2">
               <img
                 src="/images/gallery/hero-2.jpg"
                 alt="Pertandingan ganda di lapangan karpet GOR Cahaya Kendal"
                 className="h-full w-full object-cover object-[50%_10%]"
               />
             </div>
-            <div className="relative h-40 overflow-hidden rounded-xl bg-zinc-100 md:h-1/2">
+            <div className="relative h-32 overflow-hidden rounded-xl bg-zinc-100 md:h-1/2">
               <img
                 src="/images/gallery/hero-3.jpg"
                 alt="Komunitas pemain badminton GOR Cahaya Kendal"
@@ -398,170 +399,97 @@ export function VenueBookingClient({
                 onClick={() => setGalleryOpen(true)}
                 className="absolute right-3 bottom-3 rounded-lg bg-zinc-900/80 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-sm transition-colors hover:bg-zinc-900"
               >
-                Lihat Semua Foto
+                Lihat Foto
               </button>
             </div>
           </div>
         </section>
 
-        {/* Venue Info + Sticky Price Sidebar (2:1 Ratio) */}
-        <section className="mt-7 grid grid-cols-1 gap-8 lg:grid-cols-3">
-          {/* Left Column */}
-          <div className="space-y-6 lg:col-span-2">
-            <div className="border-b border-zinc-200 pb-6">
-              <div className="flex items-center gap-3.5">
-                <img
-                  src="/images/logo-gor.png"
-                  alt="Logo GOR Cahaya Kendal"
-                  className="h-12 w-12 shrink-0 rounded-full object-cover ring-1 ring-zinc-200 sm:h-14 sm:w-14"
-                />
-                <div>
-                  <h1 className="text-2xl font-bold tracking-tight text-zinc-900 sm:text-3xl">
-                    {venue?.venueName ?? "GOR Cahaya Kendal"}
-                  </h1>
-                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-zinc-600">
-                    <span className="inline-flex items-center gap-1 font-semibold text-zinc-900">
-                      <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
-                      4.9
-                    </span>
-                    <span className="text-zinc-300">·</span>
-                    <span>{venue?.city ?? "Kabupaten Kendal, Jawa Tengah"}</span>
-                    <span className="text-zinc-300">·</span>
-                    <span className="tabular-nums">
-                      Buka {String(venue?.openHour ?? 7).padStart(2, "0")}:00 –{" "}
-                      {String(venue?.closeHour ?? 23).padStart(2, "0")}:00 WIB
-                    </span>
-                  </div>
-                </div>
-              </div>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <span className="inline-flex items-center rounded-md bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-700">
-                  Badminton
+        {/* Compact Venue Header Bar (Booking-First: langsung ketemu jadwal tanpa scroll jauh) */}
+        <section className="mt-5 flex flex-col justify-between gap-4 border-b border-zinc-200 pb-5 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-3.5">
+            <img
+              src="/images/logo-gor.png"
+              alt="Logo GOR Cahaya Kendal"
+              className="h-12 w-12 shrink-0 rounded-full object-cover ring-1 ring-zinc-200 sm:h-14 sm:w-14"
+            />
+            <div>
+              <h1 className="text-xl font-bold tracking-tight text-zinc-900 sm:text-2xl">
+                {venue?.venueName ?? "GOR Cahaya Kendal"}
+              </h1>
+              <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-zinc-600 sm:text-sm">
+                <span className="inline-flex items-center gap-1 font-semibold text-zinc-900">
+                  <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                  4.9
                 </span>
-                <span className="inline-flex items-center rounded-md bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-700">
-                  4 Lapangan Indoor
-                </span>
-                <span className="inline-flex items-center rounded-md bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800">
-                  QRIS Otomatis & Hold Override
+                <span className="text-zinc-300">·</span>
+                <span>{venue?.city ?? "Kabupaten Kendal"}</span>
+                <span className="text-zinc-300">·</span>
+                <span className="tabular-nums">
+                  {String(venue?.openHour ?? 7).padStart(2, "0")}:00 –{" "}
+                  {String(venue?.closeHour ?? 23).padStart(2, "0")}:00 WIB
                 </span>
               </div>
             </div>
+          </div>
 
-            {/* Deskripsi */}
+          <div className="flex items-center justify-between gap-4 rounded-xl border border-zinc-200 bg-[#F7F8FA] px-4 py-2.5 sm:justify-end">
             <div>
-              <h2 className="text-base font-semibold text-zinc-900">Deskripsi</h2>
-              <p className="mt-2 text-sm leading-relaxed text-zinc-600">
-                {venue?.description}
+              <p className="text-[11px] text-zinc-500">Mulai dari</p>
+              <p className="tabular-nums text-base font-bold text-zinc-900">
+                {formatRupiah(schedule.minPrice)}
+                <span className="text-xs font-normal text-zinc-500"> / jam</span>
               </p>
             </div>
+            <button
+              type="button"
+              onClick={() => setShowVenueInfo((v) => !v)}
+              className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50"
+            >
+              {showVenueInfo ? "Tutup Info" : "Info & Aturan"}
+            </button>
+          </div>
+        </section>
 
-            {/* Aturan Venue */}
-            <div>
-              <h2 className="text-base font-semibold text-zinc-900">Aturan Venue</h2>
-              <div className="mt-2 whitespace-pre-line text-sm leading-relaxed text-zinc-600">
-                {showFullRules
-                  ? venue?.rules
-                  : venue?.rules.split("\n").slice(0, 2).join("\n")}
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowFullRules((s) => !s)}
-                className="mt-1.5 text-sm font-semibold text-emerald-700 hover:underline"
-              >
-                {showFullRules ? "Sembunyikan" : "Baca Selengkapnya"}
-              </button>
-            </div>
-
-            {/* Lokasi Card */}
-            <div className="flex flex-col justify-between gap-3 rounded-xl border border-zinc-200 bg-[#F7F8FA] p-4 sm:flex-row sm:items-center">
+        {/* Collapsible Venue Info & Rules (Hemat ruang agar fokus ke jadwal 4 lapangan) */}
+        {showVenueInfo && (
+          <section className="mt-4 grid grid-cols-1 gap-5 rounded-xl border border-zinc-200 bg-[#F7F8FA] p-5 md:grid-cols-2">
+            <div className="space-y-3">
               <div>
-                <p className="text-xs font-semibold text-zinc-900">Lokasi Venue</p>
-                <p className="mt-0.5 text-sm text-zinc-600">{venue?.address}</p>
+                <h2 className="text-xs font-bold tracking-wide text-zinc-900 uppercase">
+                  Tentang GOR &amp; Lokasi
+                </h2>
+                <p className="mt-1 text-xs leading-relaxed text-zinc-600">{venue?.description}</p>
+                <div className="mt-2 flex items-center gap-2 text-xs text-zinc-700">
+                  <MapPin className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
+                  <span>{venue?.address}</span>
+                </div>
               </div>
-              <a
-                href={`https://maps.google.com/?q=${encodeURIComponent(venue?.address ?? "GOR Cahaya Kendal")}`}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3.5 py-2 text-xs font-semibold text-emerald-700 hover:bg-zinc-50"
-              >
-                <MapPin className="h-3.5 w-3.5" />
-                Buka Peta
-              </a>
-            </div>
-
-            {/* Fasilitas 4-Column Grid */}
-            <div>
-              <h2 className="text-base font-semibold text-zinc-900">Fasilitas</h2>
-              <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {FACILITIES.map((f) => {
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                {FACILITIES.slice(0, 6).map((f) => {
                   const Icon = f.icon;
                   return (
-                    <div
-                      key={f.label}
-                      className="flex items-center gap-2 text-xs font-medium text-zinc-700"
-                    >
-                      <Icon className="h-4 w-4 shrink-0 text-zinc-500" />
+                    <div key={f.label} className="flex items-center gap-1.5 text-xs text-zinc-700">
+                      <Icon className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
                       <span>{f.label}</span>
                     </div>
                   );
                 })}
               </div>
             </div>
-          </div>
-
-          {/* Right Sticky Price Sidebar (AYO flat bordered card) */}
-          <div className="space-y-4">
-            <div className="sticky top-22 space-y-4">
-              <div className="rounded-xl border border-zinc-200 bg-white p-5">
-                <p className="text-xs font-medium text-zinc-500">Mulai dari</p>
-                <div className="mt-1 flex items-baseline gap-1.5">
-                  <span className="tabular-nums text-2xl font-bold text-zinc-900">
-                    {formatRupiah(schedule.minPrice)}
-                  </span>
-                  <span className="text-xs text-zinc-500">/ Sesi (60 Menit)</span>
-                </div>
-                <a
-                  href="#pilih-lapangan"
-                  className="mt-4 flex w-full items-center justify-center rounded-lg bg-zinc-900 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-zinc-800"
-                >
-                  Cek Ketersediaan
-                </a>
-              </div>
-
-              <div className="rounded-xl border border-zinc-200 bg-white p-5">
-                <h3 className="text-sm font-semibold text-zinc-900">
-                  Booking Mandiri & Transparan
-                </h3>
-                <ul className="mt-3 space-y-2.5 text-xs text-zinc-600">
-                  <li className="flex items-start gap-2">
-                    <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
-                    <span>
-                      Kunci slot instan via <strong>QRIS DP {dpPercent}%</strong> atau Lunas (Timer{" "}
-                      {venue?.holdMinutes ?? 10} menit).
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <Clock className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-                    <span>
-                      Opsi <strong>Tanpa DP (Kuning)</strong> tetap tersedia, namun bisa diambil alih
-                      pelanggan yang membayar DP lebih dulu.
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-zinc-600" />
-                    <span>
-                      <strong>Reschedule mandiri</strong> hingga H-1 + tambah sewa raket &amp;
-                      shuttlecock dalam satu nota.
-                    </span>
-                  </li>
-                </ul>
+            <div>
+              <h2 className="text-xs font-bold tracking-wide text-zinc-900 uppercase">
+                Aturan Main &amp; Kebijakan DP
+              </h2>
+              <div className="mt-1.5 whitespace-pre-line text-xs leading-relaxed text-zinc-600">
+                {venue?.rules}
               </div>
             </div>
-          </div>
-        </section>
+          </section>
+        )}
 
-        {/* SECTION: PILIH LAPANGAN (AYO-inspired Date Strip + 4 Courts) */}
-        <section id="pilih-lapangan" className="mt-12 border-t border-zinc-200 pt-8">
+        {/* SECTION: PILIH LAPANGAN (Langsung tampil di atas tanpa scroll panjang) */}
+        <section id="pilih-lapangan" className="mt-6">
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
             <div className="flex items-center gap-2.5">
               <span className="h-5 w-1.5 rounded-full bg-emerald-700" />
@@ -1076,93 +1004,135 @@ export function VenueBookingClient({
                   </div>
                 )}
 
-                {/* Optional Add-ons (Sewa Raket & Shuttlecock) */}
-                <div>
-                  <h4 className="text-xs font-semibold tracking-wide text-zinc-700 uppercase">
-                    Tambahan Opsional (Raket / Shuttlecock)
-                  </h4>
-                  <div className="mt-2 space-y-2">
-                    {initialInventory.map((item) => {
-                      const qty = selectedAddOns[item.id] ?? 0;
-                      return (
-                        <div
-                          key={item.id}
-                          className="flex items-center justify-between rounded-lg border border-zinc-200 px-3 py-2"
-                        >
-                          <div className="min-w-0 pr-2">
-                            <p className="truncate text-xs font-medium text-zinc-900">
-                              {item.name}
-                            </p>
-                            <p className="tabular-nums text-[11px] text-zinc-500">
-                              {formatRupiah(item.price)} / {item.unit} · Stok {item.availableStock}
-                            </p>
+                {/* Collapsible Optional Add-ons (Keep checkout clean) */}
+                <div className="rounded-lg border border-zinc-200">
+                  <button
+                    type="button"
+                    onClick={() => setShowAddOns((v) => !v)}
+                    className="flex w-full items-center justify-between px-3.5 py-2.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50"
+                  >
+                    <span>
+                      + Tambah Sewa Raket / Shuttlecock (Opsional)
+                      {addOnSubtotal > 0 && (
+                        <span className="ml-1.5 text-emerald-700">
+                          · {formatRupiah(addOnSubtotal)}
+                        </span>
+                      )}
+                    </span>
+                    {showAddOns ? (
+                      <ChevronUp className="h-4 w-4 text-zinc-400" />
+                    ) : (
+                      <ChevronDown className="h-4 w-4 text-zinc-400" />
+                    )}
+                  </button>
+                  {showAddOns && (
+                    <div className="space-y-2 border-t border-zinc-100 p-3">
+                      {initialInventory.map((item) => {
+                        const qty = selectedAddOns[item.id] ?? 0;
+                        return (
+                          <div
+                            key={item.id}
+                            className="flex items-center justify-between rounded-lg border border-zinc-100 px-2.5 py-2"
+                          >
+                            <div className="min-w-0 pr-2">
+                              <p className="truncate text-xs font-medium text-zinc-900">
+                                {item.name}
+                              </p>
+                              <p className="tabular-nums text-[11px] text-zinc-500">
+                                {formatRupiah(item.price)} / {item.unit} · Stok{" "}
+                                {item.availableStock}
+                              </p>
+                            </div>
+                            <div className="flex shrink-0 items-center gap-1.5">
+                              <button
+                                type="button"
+                                disabled={qty === 0}
+                                onClick={() =>
+                                  setSelectedAddOns((prev) => ({
+                                    ...prev,
+                                    [item.id]: Math.max(0, (prev[item.id] ?? 0) - 1),
+                                  }))
+                                }
+                                className="flex h-7 w-7 items-center justify-center rounded-md border border-zinc-200 text-zinc-600 disabled:opacity-30"
+                              >
+                                <Minus className="h-3.5 w-3.5" />
+                              </button>
+                              <span className="tabular-nums w-5 text-center text-xs font-semibold">
+                                {qty}
+                              </span>
+                              <button
+                                type="button"
+                                disabled={qty >= item.availableStock}
+                                onClick={() =>
+                                  setSelectedAddOns((prev) => ({
+                                    ...prev,
+                                    [item.id]: Math.min(
+                                      item.availableStock,
+                                      (prev[item.id] ?? 0) + 1
+                                    ),
+                                  }))
+                                }
+                                className="flex h-7 w-7 items-center justify-center rounded-md border border-zinc-200 text-zinc-600 disabled:opacity-30"
+                              >
+                                <Plus className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
                           </div>
-                          <div className="flex shrink-0 items-center gap-1.5">
-                            <button
-                              type="button"
-                              disabled={qty === 0}
-                              onClick={() =>
-                                setSelectedAddOns((prev) => ({
-                                  ...prev,
-                                  [item.id]: Math.max(0, (prev[item.id] ?? 0) - 1),
-                                }))
-                              }
-                              className="flex h-7 w-7 items-center justify-center rounded-md border border-zinc-200 text-zinc-600 disabled:opacity-30"
-                            >
-                              <Minus className="h-3.5 w-3.5" />
-                            </button>
-                            <span className="tabular-nums w-5 text-center text-xs font-semibold">
-                              {qty}
-                            </span>
-                            <button
-                              type="button"
-                              disabled={qty >= item.availableStock}
-                              onClick={() =>
-                                setSelectedAddOns((prev) => ({
-                                  ...prev,
-                                  [item.id]: Math.min(item.availableStock, (prev[item.id] ?? 0) + 1),
-                                }))
-                              }
-                              className="flex h-7 w-7 items-center justify-center rounded-md border border-zinc-200 text-zinc-600 disabled:opacity-30"
-                            >
-                              <Plus className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
 
-                {/* Voucher Promo */}
-                <div>
-                  <label className="block text-xs font-semibold tracking-wide text-zinc-700 uppercase">
-                    Kode Voucher Promo
-                  </label>
-                  <div className="mt-1.5 flex gap-2">
-                    <input
-                      type="text"
-                      value={voucherCode}
-                      onChange={(e) => setVoucherCode(e.target.value.toUpperCase())}
-                      placeholder="Contoh: PAGIHEMAT / MEMBER15K"
-                      className="flex-1 rounded-lg border border-zinc-200 px-3 py-2 text-xs uppercase outline-none focus:border-zinc-900"
-                    />
-                    <button
-                      type="button"
-                      onClick={handleApplyVoucher}
-                      className="rounded-lg border border-zinc-900 px-3.5 py-2 text-xs font-semibold text-zinc-900 hover:bg-zinc-50"
-                    >
-                      Pakai
-                    </button>
-                  </div>
-                  {voucherMsg && (
-                    <p
-                      className={`mt-1 text-xs ${
-                        appliedVoucher ? "text-emerald-700" : "text-red-600"
-                      }`}
-                    >
-                      {voucherMsg}
-                    </p>
+                {/* Collapsible Voucher Promo */}
+                <div className="rounded-lg border border-zinc-200">
+                  <button
+                    type="button"
+                    onClick={() => setShowVoucherBox((v) => !v)}
+                    className="flex w-full items-center justify-between px-3.5 py-2.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50"
+                  >
+                    <span>
+                      + Punya Kode Voucher Promo?
+                      {appliedVoucher && (
+                        <span className="ml-1.5 text-emerald-700">
+                          · {appliedVoucher.code} (-{formatRupiah(appliedVoucher.discountAmount)})
+                        </span>
+                      )}
+                    </span>
+                    {showVoucherBox ? (
+                      <ChevronUp className="h-4 w-4 text-zinc-400" />
+                    ) : (
+                      <ChevronDown className="h-4 w-4 text-zinc-400" />
+                    )}
+                  </button>
+                  {showVoucherBox && (
+                    <div className="border-t border-zinc-100 p-3">
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          value={voucherCode}
+                          onChange={(e) => setVoucherCode(e.target.value.toUpperCase())}
+                          placeholder="Contoh: PAGIHEMAT / MEMBER15K"
+                          className="flex-1 rounded-lg border border-zinc-200 px-3 py-2 text-xs uppercase outline-none focus:border-zinc-900"
+                        />
+                        <button
+                          type="button"
+                          onClick={handleApplyVoucher}
+                          className="rounded-lg border border-zinc-900 px-3.5 py-2 text-xs font-semibold text-zinc-900 hover:bg-zinc-50"
+                        >
+                          Pakai
+                        </button>
+                      </div>
+                      {voucherMsg && (
+                        <p
+                          className={`mt-1.5 text-xs ${
+                            appliedVoucher ? "text-emerald-700" : "text-red-600"
+                          }`}
+                        >
+                          {voucherMsg}
+                        </p>
+                      )}
+                    </div>
                   )}
                 </div>
 

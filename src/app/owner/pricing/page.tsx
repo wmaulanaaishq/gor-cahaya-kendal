@@ -115,8 +115,13 @@ export default function OwnerPricingPage() {
 
   return (
     <DashboardShell
-      title="Manajemen 4 Lapangan & Dynamic Pricing"
-      subtitle="Atur status lapangan (Aktif / Perbaikan), tarif dinamis Weekday vs Weekend & Normal vs Peak Hour."
+      title="Pengaturan GOR"
+      subtitle="Atur 4 lapangan, tarif dinamis (Normal vs Peak Hour), minimal DP, dan kebijakan reschedule."
+      tabs={[
+        { href: "/owner/pricing", label: "Lapangan & Tarif Dinamis" },
+        { href: "/owner/customers", label: "Pelanggan & Member" },
+        { href: "/owner/promos", label: "Voucher & Log WA" },
+      ]}
     >
       {toast && (
         <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900">

@@ -118,8 +118,12 @@ export default function AdminInventoryPage() {
 
   return (
     <DashboardShell
-      title="Inventaris Raket & Shuttlecock"
-      subtitle="Kontrol stok penjualan shuttlecock dan pelacakan status peminjaman raket (Dipinjam / Dikembalikan)."
+      title="Kasir POS & Stok Alat"
+      subtitle="Kontrol stok shuttlecock dan pelacakan status peminjaman raket (Dipinjam / Dikembalikan)."
+      tabs={[
+        { href: "/admin/pos", label: "POS Kasir" },
+        { href: "/admin/inventory", label: "Stok & Pengembalian Raket" },
+      ]}
     >
       {toast && (
         <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900">

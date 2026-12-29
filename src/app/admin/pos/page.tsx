@@ -180,8 +180,12 @@ function AdminPosContent() {
 
   return (
     <DashboardShell
-      title="POS Kasir Satu Pintu"
-      subtitle="Pelunasan sisa DP lapangan, sewa raket, dan penjualan shuttlecock dalam satu nota terpadu."
+      title="Kasir POS & Stok Alat"
+      subtitle="Pelunasan sisa DP, sewa raket, dan penjualan shuttlecock dalam satu nota terpadu."
+      tabs={[
+        { href: "/admin/pos", label: "POS Kasir" },
+        { href: "/admin/inventory", label: "Stok & Pengembalian Raket" },
+      ]}
       actions={
         <div className="inline-flex rounded-lg border border-zinc-200 bg-white p-1">
           <button
